@@ -62,7 +62,7 @@ h1,h2{margin:0;color:var(--h);letter-spacing:-.02em}
 .tools input[type=range]{width:160px;accent-color:var(--accent)}
 
 /* A view clips a zoomable world: the screenshot plus its marks, in screenshot pixels. */
-.view{position:relative;overflow:hidden;border-radius:8px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--frame);touch-action:pan-y}
+.view{position:relative;margin:0 auto;overflow:hidden;border-radius:8px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--frame);touch-action:pan-y}
 .wrap{position:absolute;inset:0}
 .world{position:absolute;left:0;top:0;transform-origin:0 0;--inv:1}
 .animate .world{transition:transform .38s cubic-bezier(.2,.7,.2,1)}
@@ -194,7 +194,10 @@ function saveHash() {
 // Geometry of a mark around its element box, in screenshot pixels.
 function geom(m, b, W, H) {
   const p = m.pad ?? 10;
-  if (m.shape === "box") {
+  // "auto": a ring around something small, a rounded box around a large area, where an
+  // ellipse would swell across everything next to it.
+  const box = m.shape === "box" || (m.shape !== "ring" && (b.h > 90 || b.w > 520 || b.w * b.h > 40000));
+  if (box) {
     const g = { kind: "box", x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p };
     return { ...g, bx: g.x, by: g.y, cx: b.x + b.w / 2, cy: b.y + b.h / 2, bounds: g };
   }
@@ -317,6 +320,8 @@ function setupViews(st) {
 
 function layoutViews() {
   for (const v of views) {
+    // Small (phone) screenshots aren't blown up past 1.25x; the view shrinks to fit them.
+    v.el.style.maxWidth = `${Math.round(v.W * 1.25)}px`;
     v.fit = v.el.clientWidth / v.W;
     v.el.style.height = `${Math.round(v.H * v.fit)}px`;
   }

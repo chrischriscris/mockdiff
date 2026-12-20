@@ -69,7 +69,7 @@ try {
   } else if (command === "render") {
     if (!target) die("render needs an artboard file");
     const props = flags.props ? JSON.parse(flags.props) : {};
-    const art = renderArtboard(fs.readFileSync(target, "utf8"), { props });
+    const art = renderArtboard(fs.readFileSync(target, "utf8"), { props, dir: path.dirname(path.resolve(target)) });
     const out = path.resolve(flags.out ?? ".");
     fs.mkdirSync(out, { recursive: true });
     const name = path.basename(target).replace(/\.dc\.html$|\.html$/, "") + (Object.keys(props).length ? "-" + Object.values(props).join("-") : "");

@@ -7,7 +7,7 @@ import path from "node:path";
 
 export const TYPES = ["different", "missing", "extra", "bug"];
 export const STATUSES = ["open", "fixed", "intended", "wontfix"];
-export const SHAPES = ["ring", "box"];
+export const SHAPES = ["auto", "ring", "box"];
 
 function fail(file, where, message) {
   throw new Error(`${file}: ${where}: ${message}`);
@@ -43,12 +43,13 @@ export function loadSpec(file) {
   } catch (error) {
     throw new Error(`${file}: ${error.code === "ENOENT" ? "no such file" : error.message}`);
   }
+  raw.design ??= {};
   const dir = path.dirname(abs);
   const root = repoRoot(dir);
   const rel = (p) => (p == null ? null : path.resolve(dir, p));
   const name = raw.name ?? path.basename(abs).replace(/\.json$/, "");
 
-  if (!raw.design?.file) fail(file, "design.file", "the artboard to render is required");
+  if (!raw.design?.file && !(raw.states ?? []).every((s) => s.design?.file)) fail(file, "design.file", "an artboard is required, here or in each state's design.file");
   if (!Array.isArray(raw.states) || raw.states.length === 0) fail(file, "states", "at least one state is required");
 
   const viewport = raw.viewport ?? null;
@@ -61,7 +62,7 @@ export function loadSpec(file) {
       if (!m.title) fail(file, `${at}.title`, "required");
       const type = m.type ?? "different";
       const status = m.status ?? "open";
-      const shape = m.shape ?? "ring";
+      const shape = m.shape ?? "auto";
       if (!TYPES.includes(type)) fail(file, `${at}.type`, `one of ${TYPES.join(", ")}`);
       if (!STATUSES.includes(status)) fail(file, `${at}.status`, `one of ${STATUSES.join(", ")}`);
       if (!SHAPES.includes(shape)) fail(file, `${at}.shape`, `one of ${SHAPES.join(", ")}`);
@@ -74,7 +75,12 @@ export function loadSpec(file) {
       id: s.id,
       title: s.title ?? s.id,
       viewport: s.viewport ?? viewport,
-      design: { props: s.design?.props ?? {}, waitFor: s.design?.waitFor ?? null },
+      design: {
+        file: rel(s.design?.file ?? raw.design.file),
+        label: s.design?.label ?? (s.design?.file ? path.basename(s.design.file).replace(/\.dc\.html$/, "") : raw.design?.label ?? path.basename(raw.design.file)),
+        props: s.design?.props ?? {},
+        waitFor: s.design?.waitFor ?? null,
+      },
       app: {
         path: s.app.path ?? null,
         url: s.app.url ?? null,
@@ -82,6 +88,7 @@ export function loadSpec(file) {
         waitFor: s.app.waitFor ?? null,
         full: Boolean(s.app.full),
         colorScheme: s.app.colorScheme ?? "light",
+        phone: Boolean(s.app.phone),
       },
       marks,
     };
@@ -96,8 +103,6 @@ export function loadSpec(file) {
     title: raw.title ?? name,
     out: path.join(path.resolve(root, raw.out ?? ".redline"), name),
     design: {
-      file: rel(raw.design.file),
-      label: raw.design.label ?? path.basename(raw.design.file),
       blobs: Object.fromEntries(Object.entries(raw.design.blobs ?? {}).map(([id, p]) => [id, rel(p)])),
     },
     app: {

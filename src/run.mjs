@@ -47,7 +47,6 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
   if (!states.length) throw new Error(`no state matches ${only.join(", ")}; the spec has ${spec.states.map((s) => s.id).join(", ")}`);
   if (states.some((s) => s.app.path) && !base) throw new Error("app paths need a base URL: app.base in the spec, --base or REDLINE_BASE");
 
-  const source = fs.readFileSync(spec.design.file, "utf8");
   if (cookie && !spec.app.login?.cookie) throw new Error("--cookie needs app.login.cookie in the spec to name the cookie");
   const session = cookie ? { name: spec.app.login.cookie, value: cookie } : spec.app.login ? loginCookie(spec.app.login) : null;
 
@@ -63,7 +62,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
       fs.mkdirSync(dir, { recursive: true });
 
       // Design side.
-      const art = renderArtboard(source, { props: state.design.props, blobs: spec.design.blobs });
+      const art = renderArtboard(fs.readFileSync(state.design.file, "utf8"), { props: state.design.props, blobs: spec.design.blobs, dir: path.dirname(state.design.file) });
       for (const id of art.missingBlobs) notices.push(`${state.id}: design image /_blob/${id} has no local file (design.blobs); drawn empty`);
       const viewport = state.viewport ?? art.preview ?? { width: 1440, height: 900 };
       const designHtml = path.join(dir, "design.html");
@@ -77,7 +76,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
 
       // App side.
       const url = state.app.url ?? new URL(state.app.path, base).toString();
-      const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: state.app.colorScheme });
+      const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: state.app.colorScheme, isMobile: state.app.phone, hasTouch: state.app.phone });
       if (session) await context.addCookies([{ name: session.name, value: session.value, url: new URL(url).origin, httpOnly: true, sameSite: "Lax" }]);
       const appPage = await context.newPage();
       const consoleErrors = [];
@@ -90,7 +89,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
       }
       if (state.app.waitFor) await appPage.locator(state.app.waitFor).first().waitFor({ state: "visible", timeout: 15_000 });
       const landedOn = appPage.url() === url ? null : appPage.url();
-      if (landedOn) warnings.push(`${state.id}: ${url} landed on ${landedOn} (signed out?)`);
+      if (landedOn) warnings.push(`${state.id}: ${url} redirected to ${landedOn}`);
       if ((response?.status() ?? 200) >= 400) warnings.push(`${state.id}: ${url} answered ${response.status()}`);
       const appPng = await appPage.screenshot({ path: path.join(dir, "app.png"), fullPage: state.app.full });
       const appSize = state.app.full
@@ -126,7 +125,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
         id: state.id,
         title: state.title,
         viewport,
-        design: { img: `data:image/png;base64,${designPng.toString("base64")}`, w: designSize.w, h: designSize.h, source: spec.design.label, props: art.props },
+        design: { img: `data:image/png;base64,${designPng.toString("base64")}`, w: designSize.w, h: designSize.h, source: state.design.label, props: art.props },
         app: { img: `data:image/png;base64,${appPng.toString("base64")}`, w: appSize.w, h: appSize.h, url, landedOn, consoleErrors },
         marks,
       });

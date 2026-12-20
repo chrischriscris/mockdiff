@@ -75,21 +75,58 @@ function block(text, tag, start) {
 
 const attr = (attrs, name) => attrs.match(new RegExp(`\\b${name}="\\{\\{\\s*([\\s\\S]*?)\\s*\\}\\}"`))?.[1];
 
-export function renderTemplate(text, scope) {
+const camel = (k) => k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+// <dc-import name="App7" screen="invoices" dark="{{ false }}"> renders App7.dc.html with those
+// props. Plain attributes are strings, {{ }} ones are evaluated; hint-* attributes are the
+// canvas's own and are ignored.
+function importProps(attrs, scope) {
+  const props = {};
+  for (const [, key, value] of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) {
+    if (key === "name" || key.startsWith("hint-")) continue;
+    const expr = value.match(/^\{\{\s*([\s\S]*?)\s*\}\}$/);
+    props[camel(key)] = expr ? evaluate(expr[1], scope) : value;
+  }
+  return props;
+}
+
+export function renderTemplate(text, scope, ctx = null) {
   let out = "";
   for (;;) {
-    const m = /<(sc-if|sc-for)\b/.exec(text);
+    const m = /<(sc-if|sc-for|dc-import)\b/.exec(text);
     if (!m) return out + fill(text, scope);
     out += fill(text.slice(0, m.index), scope);
+    if (m[1] === "dc-import") {
+      const tag = text.slice(m.index).match(/^<dc-import\b([^>]*?)\/?>(\s*<\/dc-import>)?/);
+      const name = tag[1].match(/\bname="([^"]+)"/)?.[1];
+      if (!ctx?.load) throw new Error(`<dc-import name="${name}">: imports need the artboard's folder`);
+      out += renderComponent(ctx.load(name), importProps(tag[1], scope), ctx, name);
+      text = text.slice(m.index + tag[0].length);
+      continue;
+    }
     const b = block(text, m[1], m.index);
     if (m[1] === "sc-if") {
-      if (evaluate(attr(b.attrs, "value") ?? "false", scope)) out += renderTemplate(b.body, scope);
+      if (evaluate(attr(b.attrs, "value") ?? "false", scope)) out += renderTemplate(b.body, scope, ctx);
     } else {
       const list = evaluate(attr(b.attrs, "list") ?? "[]", scope) ?? [];
       const as = b.attrs.match(/\bas="(\w+)"/)?.[1] ?? "item";
-      for (const item of list) out += renderTemplate(b.body, { ...scope, [as]: item });
+      for (const item of list) out += renderTemplate(b.body, { ...scope, [as]: item }, ctx);
     }
     text = text.slice(b.end);
+  }
+}
+
+// One component's markup for the given props; its helmet goes into ctx.helmets once.
+function renderComponent(source, props, ctx, name = "artboard") {
+  const art = parseArtboard(source);
+  if (ctx.depth > 8) throw new Error(`<dc-import name="${name}">: imports nest too deep`);
+  if (!ctx.helmets.includes(art.helmet)) ctx.helmets.push(art.helmet);
+  const values = componentValues(art.code, { ...art.defaults, ...props });
+  ctx.depth++;
+  try {
+    return renderTemplate(art.template, values, ctx);
+  } finally {
+    ctx.depth--;
   }
 }
 
@@ -111,12 +148,21 @@ function inlineBlobs(html, blobs) {
   return { html: out, missingBlobs: [...missingBlobs] };
 }
 
-export function renderArtboard(source, { props = {}, blobs = {} } = {}) {
+// `dir` is the artboard's folder, where <dc-import name="X"> finds X.dc.html.
+export function renderArtboard(source, { props = {}, blobs = {}, dir = null } = {}) {
   const art = parseArtboard(source);
   const merged = { ...art.defaults, ...props };
-  const values = componentValues(art.code, merged);
-  const body = renderTemplate(art.template, values);
-  const page = `<!doctype html><html><head><meta charset="utf-8">${art.helmet}<style>html,body{margin:0}</style></head><body>${body}</body></html>`;
+  const ctx = {
+    helmets: [],
+    depth: 0,
+    load: dir && ((name) => {
+      const file = path.join(dir, `${name}.dc.html`);
+      if (!fs.existsSync(file)) throw new Error(`<dc-import name="${name}">: no ${name}.dc.html next to the artboard`);
+      return fs.readFileSync(file, "utf8");
+    }),
+  };
+  const body = renderComponent(source, merged, ctx);
+  const page = `<!doctype html><html><head><meta charset="utf-8">${ctx.helmets.join("\n")}<style>html,body{margin:0}</style></head><body>${body}</body></html>`;
   const { html, missingBlobs } = inlineBlobs(page, blobs);
   return { html, props: merged, preview: art.preview, missingBlobs };
 }

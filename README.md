@@ -87,7 +87,7 @@ One JSON file per page. Paths are relative to the spec, except `out`, which is r
 - A side is a Playwright selector, or a list of them (the ring goes around all of them together). Prefer roles and text: `role=button[name="Add line"]`, `text="Subtotal"`, `text=/^Quote Q-12/`. The outline files list candidates.
 - Leave a side out when the thing only exists on the other one; the legend says "Only in the design".
 - For something missing, point at where it should be: `"missing": "app"` with `"app": { "near": "text=\"412 Maple St…\"", "place": "below", "w": 110 }` draws a dashed ring with *missing* in that spot. `place` is `below`, `above`, `right` or `left`; `w`, `h` and `gap` size it.
-- `"shape": "box"` draws a rectangle instead of a ring; `"pad"` sets the space around the element (10 by default).
+- The shape is a ring around something small and a rounded box around a large area; `"shape": "ring"` or `"box"` forces one. `"pad"` sets the space around the element (10 by default).
 - Marks are numbered in the order they're listed. Marked `fixed`, they stay in the spec as a record and drop off the board, which lists them on one line underneath.
 
 ### Design artboards
