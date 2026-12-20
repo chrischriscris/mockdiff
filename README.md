@@ -108,6 +108,7 @@ One JSON file per page. Paths are relative to the spec, except `out`, which is r
 ```
 
 - A side is a Playwright selector, or a list of them (the ring goes around all of them together). Prefer roles and text: `role=button[name="Add line"]`, `text="Subtotal"`, `text=/^Quote Q-12/`. The outline files list candidates.
+- On the app side, don't select by data: a client's name, an invoice number or an amount changes with the database and with the fix itself (a cell's accessible name grows when a line is added under the name). Select by structure instead: `role=row >> nth=1 >> role=cell >> nth=1` is the first row's second cell, and the outline files give that form as `cell` for everything in a table. The design's data never changes, so text is fine there.
 - Leave a side out when the thing only exists on the other one; the legend says "Only in the design".
 - For something missing, point at where it should be: `"missing": "app"` with `"app": { "near": "text=\"412 Maple St…\"", "place": "below", "w": 110 }` draws a dashed ring with *missing* in that spot. `place` is `below`, `above`, `right` or `left`; `w`, `h` and `gap` size it.
 - The shape is a ring around something small and a rounded box around a large area; `"shape": "ring"` or `"box"` forces one. `"pad"` sets the space around the element (10 by default).

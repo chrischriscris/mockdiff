@@ -25,7 +25,17 @@ export async function outline(page) {
       const selector = role && name && !["navigation", "main", "banner", "table"].includes(role)
         ? `role=${role}[name="${name.replace(/"/g, '\\"')}"]`
         : `text="${own.slice(0, 60).replace(/"/g, '\\"')}"`;
-      rows.push({ selector, tag: el.tagName.toLowerCase(), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] });
+      const row = { selector, tag: el.tagName.toLowerCase(), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] };
+      // In a table, a selector by position keeps working when the data or the cell's text changes.
+      const cellEl = el.closest("td,th,[role=cell],[role=gridcell],[role=columnheader]");
+      const rowEl = cellEl?.closest("tr,[role=row]");
+      if (cellEl && rowEl) {
+        const allRows = [...document.querySelectorAll("tr,[role=row]")];
+        const cells = [...rowEl.querySelectorAll("td,th,[role=cell],[role=gridcell],[role=columnheader]")].filter((c) => c.closest("tr,[role=row]") === rowEl);
+        const header = cellEl.matches("th,[role=columnheader]");
+        row.cell = `role=row >> nth=${allRows.indexOf(rowEl)} >> role=${header ? "columnheader" : "cell"} >> nth=${cells.filter((c) => c.matches("th,[role=columnheader]") === header).indexOf(cellEl)}`;
+      }
+      rows.push(row);
     }
     return rows;
   });

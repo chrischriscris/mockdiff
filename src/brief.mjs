@@ -200,7 +200,13 @@ export async function brief(spec, stateId, n) {
   const url = new URL(saved.state.app.url);
   const route = routeFile(spec.root, url.pathname);
   const sources = mark.app || mark.info?.app ? findSources(spec.root, mark.info?.app, spec.dir) : [];
-  const diffs = styleDiff(mark.info?.design, mark.info?.app);
+  // A style that differs the same way on most marks of the page is the page's, not this mark's.
+  const all = saved.marks.map((m) => styleDiff(m.info?.design, m.info?.app)).filter((d) => d.length);
+  const key = (r) => `${r.prop}|${r.design}|${r.app}`;
+  const counts = new Map();
+  for (const d of all) for (const r of d) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
+  const pageWide = (r) => all.length >= 3 && counts.get(key(r)) / all.length >= 0.6;
+  const diffs = styleDiff(mark.info?.design, mark.info?.app).map((r) => ({ ...r, pageWide: pageWide(r) }));
   return { spec: saved.spec, state: saved.state, generated: saved.generated, mark, crops, diffs, route, imports: pageImports(spec.root, route), sources };
 }
 
@@ -236,15 +242,20 @@ export function briefMarkdown(b, specArg) {
     if (d) L.push(`- Design: ${what(d)}`);
     if (a) L.push(`- App: ${what(a)}`);
     L.push(`- Selectors: design ${JSON.stringify(m.selectors.design)}, app ${JSON.stringify(m.selectors.app)}`);
-    if (b.diffs.length) {
+    const own = b.diffs.filter((r) => !r.pageWide), wide = b.diffs.filter((r) => r.pageWide);
+    if (own.length) {
       L.push("");
       L.push("| Style | Design | App |");
       L.push("| --- | --- | --- |");
-      for (const r of b.diffs) L.push(`| ${r.name} | ${r.design} | ${r.app} |`);
+      for (const r of own) L.push(`| ${r.name} | ${r.design} | ${r.app} |`);
       L.push("");
       L.push("Type comes from the element holding the text; box styles are compared only between elements of the same kind. For a group of elements, trust the crops.");
     } else if (d && a) {
-      L.push("- The first matching elements look the same; the difference is in layout or content, see the crops.");
+      L.push("- The first matching elements look the same here; the difference is in layout or content, see the crops.");
+    }
+    if (wide.length) {
+      L.push("");
+      L.push(`Differs across the whole page, not this mark's to fix: ${wide.map((r) => `${r.name} ${r.design} vs ${r.app}`).join(", ")}.`);
     }
   }
   L.push("");
