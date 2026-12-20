@@ -1,0 +1,24 @@
+{
+  "name": "redline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Where a built page drifts from its design: both sides rendered, every difference ringed on both, and a viewer to walk through them.",
+  "type": "module",
+  "bin": {
+    "redline": "bin/redline.mjs"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "playwright": "1.59.1"
+  },
+  "license": "MIT"
+}
