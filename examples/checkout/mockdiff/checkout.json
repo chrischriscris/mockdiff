@@ -1,0 +1,138 @@
+{
+  "title": "Checkout",
+  "out": ".mockdiff",
+  "viewport": {
+    "width": 640,
+    "height": 680
+  },
+  "design": {
+    "file": "../design/Checkout.dc.html",
+    "label": "Design · Checkout"
+  },
+  "states": [
+    {
+      "id": "cart",
+      "title": "Cart",
+      "design": {
+        "props": {
+          "variant": "cart"
+        }
+      },
+      "app": {
+        "file": "../app/index.html"
+      },
+      "marks": [
+        {
+          "title": "Heading",
+          "note": "Design: \"Order summary\", 22px bold. App: \"Your order\", 20px medium.",
+          "design": "role=heading[name=\"Order summary\"]",
+          "app": "role=heading >> nth=0",
+          "pad": 5
+        },
+        {
+          "title": "Product thumbnails",
+          "note": "Design: a 44px tile with the product's icon at the start of every line. App: the lines start with the name.",
+          "type": "missing",
+          "design": ".thumb",
+          "app": "role=list"
+        },
+        {
+          "title": "Line prices",
+          "note": "Design: prices semibold with tabular figures. App: regular weight.",
+          "design": ".price >> nth=0",
+          "app": "role=listitem >> nth=0 >> .price"
+        },
+        {
+          "title": "Promo code link",
+          "note": "Design: an \"Add a promo code\" link between the lines and the subtotal. App: none.",
+          "type": "missing",
+          "missing": "app",
+          "design": "text=\"Add a promo code\"",
+          "app": {
+            "near": "text=\"Subtotal\"",
+            "place": "above",
+            "w": 140,
+            "h": 18,
+            "gap": 2
+          }
+        },
+        {
+          "title": "Total without cents",
+          "note": "The app shows the total as $146; every other amount, and the design, has cents: $146.00.",
+          "type": "bug",
+          "design": ".total",
+          "app": ".total",
+          "pad": 5
+        },
+        {
+          "title": "Pay button",
+          "note": "Design: a 48px blue pill that names the amount (\"Pay $146.00\"). App: a 44px dark navy button with 6px corners, \"Pay now\".",
+          "design": "role=button[name=/^Pay/]",
+          "app": "role=button[name=/^Pay/]",
+          "pad": 5
+        },
+        {
+          "title": "Reassurance line",
+          "note": "Design: \"Secure checkout · cancel any time before shipping\" under the button. App: nothing.",
+          "type": "missing",
+          "missing": "app",
+          "design": "text=/^Secure checkout/",
+          "app": {
+            "near": "role=button[name=/^Pay/]",
+            "place": "below",
+            "w": 300,
+            "h": 20,
+            "gap": 10
+          },
+          "pad": 5
+        },
+        {
+          "title": "Card surface",
+          "note": "Design: 16px corners and a soft shadow, no border. App: 8px corners and a 1px border.",
+          "shape": "box",
+          "pad": 6,
+          "design": ".card",
+          "app": "#cart"
+        }
+      ]
+    },
+    {
+      "id": "paid",
+      "title": "Paid",
+      "design": {
+        "props": {
+          "variant": "paid"
+        }
+      },
+      "app": {
+        "file": "../app/index.html",
+        "click": [
+          "role=button[name=/^Pay/]"
+        ],
+        "waitFor": "text=\"Payment received\""
+      },
+      "marks": [
+        {
+          "title": "Success tick",
+          "note": "Design: a green tick in a circle above the heading. App: no tick.",
+          "type": "missing",
+          "missing": "app",
+          "design": ".tick",
+          "app": {
+            "near": "role=heading[name=\"Payment received\"]",
+            "place": "above",
+            "w": 56,
+            "h": 56,
+            "gap": 8
+          }
+        },
+        {
+          "title": "Receipt button",
+          "note": "Design: a pill. App: 6px corners.",
+          "design": "role=button[name=\"View receipt\"]",
+          "app": "role=button[name=\"View receipt\"]"
+        }
+      ]
+    }
+  ]
+}

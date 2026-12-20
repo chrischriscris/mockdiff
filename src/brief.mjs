@@ -197,8 +197,11 @@ export async function brief(spec, stateId, n) {
     await browser.close();
   }
 
-  const url = new URL(saved.state.app.url);
-  const route = routeFile(spec.root, url.pathname);
+  // An app page on a server maps to the route file serving it; a local page is its own file.
+  const shownUrl = saved.state.app.url;
+  const route = /^https?:/.test(shownUrl)
+    ? routeFile(spec.root, new URL(shownUrl).pathname)
+    : fs.existsSync(path.join(spec.root, shownUrl)) ? shownUrl : null;
   const sources = mark.app || mark.info?.app ? findSources(spec.root, mark.info?.app, spec.dir) : [];
   // A style that differs the same way on most marks of the page is the page's, not this mark's.
   const all = saved.marks.map((m) => styleDiff(m.info?.design, m.info?.app)).filter((d) => d.length);

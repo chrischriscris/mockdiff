@@ -1,127 +1,137 @@
 # mockdiff
 
-Where a built page drifts from its design.
+**Find where a built page drifts from its design. Hand each difference to an agent to fix.**
 
-mockdiff renders a design artboard and the matching page of the running app side by side, rings every difference you've named on both, and writes a viewer that lets you walk through them. It also writes one PNG board per state for a PR.
+mockdiff renders the design next to the running app, marks every difference on both sides, and writes a viewer you can step through. For each mark, it writes a brief an agent can act on.
 
-Marks point at elements, not pixels: each one names what it's about on each side ("the action buttons", "the totals"), and mockdiff measures where that is on every run. When a layout shifts, the rings follow; when a selector stops matching, the run says so.
+![A mockdiff board: the design on the left, the app on the right, eight numbered marks and a legend](docs/img/board.png)
 
-## Use
+<sub>The bundled example: [`examples/checkout`](examples/checkout). Left: the design. Right: the built page. Every mark is numbered on both sides.</sub>
 
-Requires Node 20+. Playwright comes from the project being checked when it has it, else from mockdiff's own dependency (`npx playwright install chromium` once).
+## What it does
+
+1. **Renders both sides.** The design is a [Claude Design](#design-files) artboard or any HTML file. The app is a URL or a local file, signed in if needed.
+2. **Marks differences by element, not by pixel.** A mark names the element on each side (`role=button[name="Pay"]`), so when the layout moves, the mark moves with it. If an element disappears, the run says so.
+3. **Writes the outputs:** a self-contained viewer, one PNG board per state for a PR, and a brief per mark for an agent.
+
+## Try it
 
 ```sh
-mockdiff run docs/design/mockdiff/invoice-editor.json        # everything
-mockdiff run spec.json --state draft --open                 # one state, then open the viewer
-mockdiff brief list 7                                       # what an agent needs to fix mark 7 of "list"
-mockdiff status list 7 fixed                                # record it
-mockdiff run spec.json --base http://localhost:3005         # another instance of the app
-mockdiff render Artboard.dc.html --props '{"variant":"sent"}' # just the design, as HTML + PNG
+git clone https://github.com/chrischriscris/mockdiff && cd mockdiff
+bun install                        # or npm install
+npx playwright install chromium    # once
+bin/mockdiff.mjs run examples/checkout/mockdiff/checkout.json --open
 ```
 
-A run prints JSON (where the viewer and boards are, what each mark matched, and any problems) and exits 1 when a mark matched nothing or the page misbehaved (redirected, 4xx).
-
-Output, under the spec's `out` folder:
-
-| File | |
-| --- | --- |
-| `index.html` | The viewer, self-contained: open it, or attach it |
-| `<name>-<state>.png` | One board per state: both sides, rings and the legend. For PRs |
-| `report.json` | What the run printed |
-| `<state>/design.png`, `app.png` | The raw screenshots |
-| `<state>/design.html` | The rendered artboard |
-| `<state>/design.outline.json`, `app.outline.json` | Every heading, control and text on each side with its box and a selector, for writing marks |
-
-## Handing a mark to an agent
-
-Every mark in the viewer has a copy button, and each view has **Copy open for an agent**. What's copied is a short message to paste into any agent's thread:
-
-```
-Fix mockdiff mark list #7, "Client cell" (Invoices · List, page /en/invoices).
-Design: bold client name with a grey job line under it ("Heating repair"). App: the client name only, regular weight.
-Run `mockdiff brief docs/design/mockdiff/invoices.json list 7` first: it has close-ups of the design and the app, …
-```
-
-`mockdiff brief list 7` is the rest of what the agent needs, from the last run:
-
-- the note, the app page and the design board;
-- the page file serving the route (Next.js app router) and the parts it imports;
-- close-up crops of both sides with the mark drawn, to look at before changing anything;
-- the styles that differ between the two elements (font, size, weight, color, background, border, padding, radius, shadow), type read from the element holding the words;
-- where the app's words appear in the code, directly or through a translation key;
-- when it's done: the run passes, the new crop matches, and `mockdiff status list 7 fixed` records it.
-
-The spec can be left out of `run`, `brief` and `status` when exactly one spec in the repository (a .json file in a folder named `mockdiff`, or `*.mockdiff.json`) has that state. Mark numbers are per view, so a request always names both: "fix list 7".
+To have `mockdiff` on your PATH, run `ln -s "$PWD/bin/mockdiff.mjs" ~/.local/bin/mockdiff`. The examples below assume you did.
 
 ## The viewer
 
-- **Side by side**, **Slider** (drag a line between design and app) and **Overlay** (fade one into the other, or show their difference).
-- Hover a mark for its note; its twin on the other side lights up.
-- Click a mark, or its line in the legend, to zoom both sides to it. `j` / `k` step through, `esc` zooms back out.
-- **All** / **Open** hides what's been fixed or accepted.
-- Light and dark (`t`), and a single column at phone width.
-- The URL keeps the state, view and selected mark, so a link opens where you were.
+![The viewer: design and app side by side, zoomed to the pay button, with a tooltip on the promo code mark](docs/img/viewer.png)
 
-## The spec
+- **Hover** a mark to see its note. The same mark lights up on the other side.
+- **Click** a mark, or its line in the legend, to zoom both sides to it. `j`/`k` step through the marks, `esc` zooms back out.
+- There are three views: **Side by side**, **Slider** and **Overlay**. Overlay fades one side into the other or shows the pixel difference.
+- **Open** hides marks that are fixed or accepted. `t` switches light and dark.
+- The URL keeps your place, so a shared link opens on the same mark.
 
-One JSON file per page. Paths are relative to the spec, except `out`, which is relative to its repository.
+<details><summary>Slider view</summary>
+
+![The slider view: design on the left of the line, app on the right](docs/img/slider.png)
+
+</details>
+
+## Hand a mark to an agent
+
+Every mark has a copy button, and each state has a **Copy open for an agent** button. The copied text is a short request to paste into any agent's chat:
+
+```text
+Fix mockdiff mark cart #6, "Pay button" (Checkout · Cart, page examples/checkout/app/index.html).
+Design: a 48px blue pill that names the amount ("Pay $146.00"). App: a 44px dark navy button with 6px corners, "Pay now".
+Run `mockdiff brief examples/checkout/mockdiff/checkout.json cart 6` first: …
+```
+
+`mockdiff brief cart 6` gives the agent the rest:
+
+| Design crop | App crop |
+| --- | --- |
+| ![Design crop of the pay button](docs/img/crop-design.png) | ![App crop of the pay button](docs/img/crop-app.png) |
+
+```text
+| Style      | Design  | App     |
+| ---------- | ------- | ------- |
+| size       | 16px    | 15px    |
+| background | #2B59C3 | #1F2A44 |
+| radius     | 999px   | 6px     |
+```
+
+The brief also covers:
+- **Where the code probably is:** the page file for the route (Next.js app router), the parts it imports, and where the app's text appears in the code, including through translation keys.
+- **Styles that differ on most marks of the page,** such as the font or text colour, listed apart as page-wide rather than blamed on this mark.
+- **When it's done:** the run passes, the new crop matches the design crop, and `mockdiff status cart 6 fixed` records the fix in the spec.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `mockdiff run [spec] [STATE]…` | Screenshot both sides, place the marks, and write the viewer, PNG boards and `report.json` |
+| `mockdiff brief [spec] STATE N` | Everything an agent needs to fix mark N. Add `--json` for JSON |
+| `mockdiff status [spec] STATE N fixed` | Record a mark's status: `open`, `fixed`, `intended` or `wontfix` |
+| `mockdiff render Artboard.dc.html` | Render just the design to HTML and a PNG |
+
+`run` options:
+- `--base URL` points at another instance of the app.
+- `--cookie VALUE` skips the login command.
+- `--state ID` runs one state.
+- `--no-png` skips the boards.
+- `--open` opens the viewer.
+
+You can leave the spec out of `brief` and `status`, and of `run` when you name a state, if exactly one spec in the repository has that state.
+
+`run` prints JSON. It exits 1 when a mark matched nothing, the page redirected, or the page answered 4xx.
+
+## A spec
+
+One JSON file per page, kept in a `mockdiff/` folder or named `*.mockdiff.json`:
 
 ```jsonc
 {
-  "title": "Invoice editor",
-  "out": ".run/mockdiff",
-  "viewport": { "width": 1440, "height": 1320 },     // else the artboard's own size
-  "design": {
-    "file": "artboards/InvoiceEditor.dc.html",       // a Claude Design artboard
-    "label": "Final design · InvoiceEditor",
-    "blobs": { "14194e87…": "../../public/logo.svg" } // canvas uploads, which only the canvas serves
-  },
-  "app": {
-    "base": "http://localhost:3000",                  // --base or MOCKDIFF_BASE override it
-    "login": { "command": "scripts/fw login", "cookie": "fw-session" }
-  },
+  "title": "Checkout",
+  "design": { "file": "../design/Checkout.dc.html" },
+  "app": { "base": "http://localhost:3000" },
   "states": [
     {
-      "id": "draft",
-      "title": "Draft invoice",
-      "design": { "props": { "variant": "draft" } },
-      "app": { "path": "/en/invoices/328af939-…", "click": [], "waitFor": null, "full": false },
-      "marks": [ … ]
+      "id": "cart",
+      "design": { "props": { "variant": "cart" } },
+      "app": { "path": "/checkout" },
+      "marks": [
+        {
+          "title": "Pay button",
+          "note": "Design: a blue pill naming the amount. App: a dark navy square button, \"Pay now\".",
+          "design": "role=button[name=/^Pay/]",
+          "app": "role=button[name=/^Pay/]"
+        }
+      ]
     }
   ]
 }
 ```
 
-`app.login.command` runs from the repository root and prints either JSON with a `cookie` field (and `cookieName`) or the bare cookie value. `--cookie VALUE` skips it.
+The full format is in **[docs/spec.md](docs/spec.md)**. It covers sign-in, clicks before the screenshot, dark and phone captures, marks for missing elements, shapes, and statuses.
 
-### Marks
+## For agents
 
-```jsonc
-{
-  "title": "Numbering picker",
-  "note": "Design: a picker showing the prefix with a chevron. App: a plain \"Default\" box.",
-  "type": "different",          // different · missing · extra · bug
-  "status": "open",             // open · fixed · intended · wontfix
-  "design": "button:has-text(\"INV-\")",
-  "app": "main >> text=\"Default\""
-}
-```
+**[AGENTS.md](AGENTS.md)** has two step-by-step guides: fixing a mark, and writing the marks for a new page.
 
-- A side is a Playwright selector, or a list of them (the ring goes around all of them together). Prefer roles and text: `role=button[name="Add line"]`, `text="Subtotal"`, `text=/^Quote Q-12/`. The outline files list candidates.
-- On the app side, don't select by data: a client's name, an invoice number or an amount changes with the database and with the fix itself (a cell's accessible name grows when a line is added under the name). Select by structure instead: `role=row >> nth=1 >> role=cell >> nth=1` is the first row's second cell, and the outline files give that form as `cell` for everything in a table. The design's data never changes, so text is fine there.
-- Leave a side out when the thing only exists on the other one; the legend says "Only in the design".
-- For something missing, point at where it should be: `"missing": "app"` with `"app": { "near": "text=\"412 Maple St…\"", "place": "below", "w": 110 }` draws a dashed ring with *missing* in that spot. `place` is `below`, `above`, `right` or `left`; `w`, `h` and `gap` size it.
-- The shape is a ring around something small and a rounded box around a large area; `"shape": "ring"` or `"box"` forces one. `"pad"` sets the space around the element (10 by default).
-- Marks are numbered in the order they're listed. Marked `fixed`, they stay in the spec as a record and drop off the board, which lists them on one line underneath.
+## Design files
 
-### Design artboards
-
-mockdiff renders Claude Design `.dc.html` artboards without the canvas: it runs the artboard's `renderVals()` for the state's `props` (on top of the defaults the artboard declares) and evaluates its `{{ }}`, `<sc-if>` and `<sc-for>` template. Interactive state (`setState`) is ignored: what renders is each prop combination's first frame. Save the artboard next to the spec, so a run doesn't depend on the canvas and a change to the design shows up in review.
+mockdiff renders Claude Design `.dc.html` artboards without the canvas. For each state's props, it runs the artboard's `renderVals()` and fills in its template (`{{ }}`, `<sc-if>`, `<sc-for>`, `<dc-import>`). Save the artboard next to the spec, so runs don't depend on the canvas and design changes show up in review.
 
 ## Not yet
 
-- Suggested marks: compare labels, headings, fields and styles on both sides and propose differences to accept or dismiss.
-- Re-check: say on each run which marks' styles now match, so a fix can be confirmed without looking.
-- Arrows ("this moved from here to there") and drawing marks in the viewer.
-- Dark and phone captures of the app as part of one state.
-- Fetching the artboard from the canvas instead of a saved copy.
+- **Suggested marks:** compare text, controls and styles on both sides and propose marks to accept or dismiss.
+- **Re-check on each run:** report which marks' styles now match.
+- Arrows for "moved from here to there", and drawing marks in the viewer.
+- Plain HTML or image files as the design side.
+
+MIT licence.

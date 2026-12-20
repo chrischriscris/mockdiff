@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<body>
+<x-dc>
+<helmet>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f4f2ee; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2433; }
+  .page { padding: 48px; display: flex; justify-content: center; }
+  .card { width: 440px; background: #fff; border-radius: 16px; padding: 28px; box-shadow: 0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06); }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { color: #6b7385; font-size: 14px; margin-top: 4px; }
+  .lines { margin: 22px 0 6px; border-top: 1px solid #ecebe7; }
+  .line { display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #ecebe7; }
+  .thumb { width: 44px; height: 44px; border-radius: 10px; background: #e8eefc; display: grid; place-items: center; font-size: 20px; }
+  .name { font-weight: 600; font-size: 15px; }
+  .meta { color: #6b7385; font-size: 13px; margin-top: 2px; }
+  .price { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+  .promo { display: inline-block; margin: 12px 0 4px; color: #2b59c3; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .row { display: flex; justify-content: space-between; font-size: 14px; color: #4a5263; padding: 5px 0; font-variant-numeric: tabular-nums; }
+  .total { color: #1d2433; font-size: 17px; font-weight: 700; padding-top: 12px; margin-top: 6px; border-top: 1px solid #ecebe7; }
+  .pay { margin-top: 20px; width: 100%; height: 48px; border: 0; border-radius: 999px; background: #2b59c3; color: #fff; font: 600 16px system-ui, sans-serif; }
+  .note { text-align: center; color: #6b7385; font-size: 12px; margin-top: 12px; }
+  .done { text-align: center; padding: 26px 0 8px; }
+  .tick { width: 56px; height: 56px; border-radius: 50%; background: #e3f4ea; color: #1f8a4c; font-size: 28px; display: grid; place-items: center; margin: 0 auto 14px; }
+  .receipt { margin-top: 18px; width: 100%; height: 44px; border-radius: 999px; border: 1px solid #d9d7d1; background: #fff; font: 600 15px system-ui, sans-serif; color: #1d2433; }
+</style>
+</helmet>
+<div class="page">
+  <div class="card">
+    <sc-if value="{{ !paid }}">
+      <h1>Order summary</h1>
+      <p class="sub">{{ items.length }} items · ships in 2–3 days</p>
+      <div class="lines">
+        <sc-for list="{{ items }}" as="it">
+          <div class="line">
+            <div class="thumb">{{ it.icon }}</div>
+            <div><div class="name">{{ it.name }}</div><div class="meta">{{ it.meta }}</div></div>
+            <div class="price">{{ it.price }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <a class="promo" href="#">Add a promo code</a>
+      <div class="row"><span>Subtotal</span><span>$146.00</span></div>
+      <div class="row"><span>Shipping</span><span>Free</span></div>
+      <div class="row total"><span>Total</span><span>$146.00</span></div>
+      <button class="pay">Pay $146.00</button>
+      <p class="note">Secure checkout · cancel any time before shipping</p>
+    </sc-if>
+    <sc-if value="{{ paid }}">
+      <div class="done">
+        <div class="tick">✓</div>
+        <h1>Payment received</h1>
+        <p class="sub">Order #4821 · a receipt is on its way to your inbox</p>
+        <button class="receipt">View receipt</button>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-props='{"variant":{"editor":"enum","options":["cart","paid"],"default":"cart"},"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      paid: this.props.variant === "paid",
+      items: [
+        { icon: "☕", name: "Pour-over kettle", meta: "Matte black · 1 L", price: "$89.00" },
+        { icon: "🫘", name: "House blend, whole bean", meta: "2 × 340 g", price: "$38.00" },
+        { icon: "📄", name: "Paper filters", meta: "Pack of 100", price: "$19.00" },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

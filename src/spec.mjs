@@ -2,6 +2,7 @@
 // See the README for the format. Paths in a spec are relative to the spec file, except `out`,
 // which is relative to the repository the spec is in.
 import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -56,7 +57,7 @@ export function loadSpec(file) {
   const states = raw.states.map((s, i) => {
     const where = `states[${i}]`;
     if (!s.id || !/^[\w-]+$/.test(s.id)) fail(file, `${where}.id`, "a short id (letters, digits, - or _) is required");
-    if (!s.app?.path && !s.app?.url) fail(file, `${where}.app`, "path (on app.base) or url is required");
+    if (!s.app?.path && !s.app?.url && !s.app?.file) fail(file, `${where}.app`, "path (on app.base), url or file is required");
     const marks = (s.marks ?? []).map((m, j) => {
       const at = `${where}.marks[${j}]`;
       if (!m.title) fail(file, `${at}.title`, "required");
@@ -83,7 +84,7 @@ export function loadSpec(file) {
       },
       app: {
         path: s.app.path ?? null,
-        url: s.app.url ?? null,
+        url: s.app.url ?? (s.app.file ? pathToFileURL(rel(s.app.file)).href + (s.app.query ?? "") : null),
         clicks: selectorList(s.app.click),
         waitFor: s.app.waitFor ?? null,
         full: Boolean(s.app.full),

@@ -2,7 +2,7 @@
   "name": "mockdiff",
   "version": "0.1.0",
   "private": true,
-  "description": "Where a built page drifts from its design: both sides rendered, every difference ringed on both, and a viewer to walk through them.",
+  "description": "Find where a built page drifts from its design: both sides rendered, every difference marked, a viewer to step through them, and a brief per mark an agent can act on.",
   "type": "module",
   "bin": {
     "mockdiff": "bin/mockdiff.mjs"
@@ -20,5 +20,16 @@
   "dependencies": {
     "playwright": "1.59.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chrischriscris/mockdiff.git"
+  },
+  "keywords": [
+    "design",
+    "visual-diff",
+    "playwright",
+    "design-review",
+    "agents"
+  ]
 }

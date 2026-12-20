@@ -41,8 +41,14 @@ function loginCookie(login) {
   return { name, value };
 }
 
+// A local file is shown relative to the repository, so boards don't carry the machine's paths.
+function shownUrl(root) {
+  return (url) => (url?.startsWith("file:") ? path.relative(root, fileURLToPath(url)) : url);
+}
+
 export async function run(spec, { base, cookie, only, boards = true } = {}) {
   base = base ?? process.env.MOCKDIFF_BASE ?? spec.app.base;
+  const shown = shownUrl(spec.root);
   const states = only ? spec.states.filter((s) => only.includes(s.id)) : spec.states;
   if (!states.length) throw new Error(`no state matches ${only.join(", ")}; the spec has ${spec.states.map((s) => s.id).join(", ")}`);
   if (states.some((s) => s.app.path) && !base) throw new Error("app paths need a base URL: app.base in the spec, --base or MOCKDIFF_BASE");
@@ -62,11 +68,17 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
       fs.mkdirSync(dir, { recursive: true });
 
       // Design side.
-      const art = renderArtboard(fs.readFileSync(state.design.file, "utf8"), { props: state.design.props, blobs: spec.design.blobs, dir: path.dirname(state.design.file) });
+      // A Claude Design artboard is rendered to design.html; any other HTML file is opened where
+      // it is, so its relative links still resolve.
+      const source = fs.readFileSync(state.design.file, "utf8");
+      const artboard = /<x-dc>/.test(source);
+      const art = artboard
+        ? renderArtboard(source, { props: state.design.props, blobs: spec.design.blobs, dir: path.dirname(state.design.file) })
+        : { html: null, props: {}, preview: null, missingBlobs: [] };
       for (const id of art.missingBlobs) notices.push(`${state.id}: design image /_blob/${id} has no local file (design.blobs); drawn empty`);
       const viewport = state.viewport ?? art.preview ?? { width: 1440, height: 900 };
-      const designHtml = path.join(dir, "design.html");
-      fs.writeFileSync(designHtml, art.html);
+      const designHtml = artboard ? path.join(dir, "design.html") : state.design.file;
+      if (artboard) fs.writeFileSync(designHtml, art.html);
       const designPage = await browser.newPage({ viewport, deviceScaleFactor: 1 });
       await designPage.goto(pathToFileURL(designHtml).href);
       if (state.design.waitFor) await designPage.locator(state.design.waitFor).first().waitFor({ timeout: 15_000 });
@@ -132,7 +144,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
         title: state.title,
         viewport,
         design: { img: `data:image/png;base64,${designPng.toString("base64")}`, w: designSize.w, h: designSize.h, source: state.design.label, props: art.props },
-        app: { img: `data:image/png;base64,${appPng.toString("base64")}`, w: appSize.w, h: appSize.h, url, landedOn, consoleErrors },
+        app: { img: `data:image/png;base64,${appPng.toString("base64")}`, w: appSize.w, h: appSize.h, url: shown(url), landedOn: landedOn && shown(landedOn), consoleErrors },
         marks,
       });
       // Everything about this state but the pictures, for `mockdiff brief`.
@@ -140,7 +152,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
         path.join(dir, "marks.json"),
         JSON.stringify({
           spec: path.relative(spec.root, spec.file),
-          state: { id: state.id, title: state.title, viewport, design: { file: path.relative(spec.root, state.design.file), props: art.props, w: designSize.w, h: designSize.h }, app: { url, w: appSize.w, h: appSize.h } },
+          state: { id: state.id, title: state.title, viewport, design: { file: path.relative(spec.root, state.design.file), props: art.props, w: designSize.w, h: designSize.h }, app: { url: shown(url), w: appSize.w, h: appSize.h } },
           generated: new Date().toISOString(),
           marks,
         }, null, 2),
@@ -172,7 +184,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
       boards: pngs,
       states: result.map((s) => ({
         id: s.id,
-        url: s.app.url,
+        url: shown(s.app.url),
         marks: s.marks.map((m) => ({ n: m.n, title: m.title, type: m.type, status: m.status, design: m.found.design, app: m.found.app })),
       })),
       warnings,

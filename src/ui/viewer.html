@@ -205,7 +205,7 @@ function geom(m, b, W, H) {
   const p = m.pad ?? 10;
   // "auto": a ring around something small, a rounded box around a large area, where an
   // ellipse would swell across everything next to it.
-  const box = m.shape === "box" || (m.shape !== "ring" && (b.h > 90 || b.w > 520 || b.w * b.h > 40000));
+  const box = m.shape === "box" || (m.shape !== "ring" && (b.h > 90 || b.w > 520 || b.w * b.h > 40000 || b.w > 5 * b.h));
   if (box) {
     const g = { kind: "box", x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p };
     return { ...g, bx: g.x, by: g.y, cx: b.x + b.w / 2, cy: b.y + b.h / 2, bounds: g };
