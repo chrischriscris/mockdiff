@@ -17,7 +17,7 @@ const STYLE_NAMES = {
 export function loadState(spec, stateId) {
   const file = path.join(spec.out, stateId, "marks.json");
   if (!fs.existsSync(file)) {
-    throw new Error(`no run of ${stateId} yet (${path.relative(process.cwd(), file)}): run redline run ${path.relative(process.cwd(), spec.file)} --state ${stateId} first`);
+    throw new Error(`no run of ${stateId} yet (${path.relative(process.cwd(), file)}): run mockdiff run ${path.relative(process.cwd(), spec.file)} --state ${stateId} first`);
   }
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
@@ -105,7 +105,7 @@ const looksLikeData = (s) => /^[\s$€£\d.,:/%·×x-]+$/.test(s) || /\d{3,}/.te
 
 // Where the app side's words appear in the code: directly, or through a translation key.
 export function findSources(root, info, specDir) {
-  const exclude = [".run", ".redline", "node_modules", path.relative(root, specDir) || "__none__", "*.md", "CHANGELOG*"];
+  const exclude = [".run", ".mockdiff", "node_modules", path.relative(root, specDir) || "__none__", "*.md", "CHANGELOG*"];
   const texts = new Set();
   for (const raw of [info?.label, ...(info?.text ?? "").split("\n")]) {
     const t = (raw ?? "").trim();
@@ -270,8 +270,8 @@ export function briefMarkdown(b, specArg) {
   L.push("## Done when");
   L.push("");
   L.push(`1. The app matches the design crop for this mark (structure and style; the data differs on purpose).`);
-  L.push(`2. \`redline run ${specArg} --state ${b.state.id}\` passes, and \`redline brief ${specArg} ${b.state.id} ${m.n}\` shows the app crop matching the design.`);
-  L.push(`3. \`redline status ${specArg} ${b.state.id} ${m.n} fixed\` records it.`);
+  L.push(`2. \`mockdiff run ${specArg} --state ${b.state.id}\` passes, and \`mockdiff brief ${specArg} ${b.state.id} ${m.n}\` shows the app crop matching the design.`);
+  L.push(`3. \`mockdiff status ${specArg} ${b.state.id} ${m.n} fixed\` records it.`);
   L.push("");
   L.push("Change only what this mark is about. Other marks on the same page are separate work.");
   return L.join("\n");

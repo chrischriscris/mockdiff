@@ -42,10 +42,10 @@ function loginCookie(login) {
 }
 
 export async function run(spec, { base, cookie, only, boards = true } = {}) {
-  base = base ?? process.env.REDLINE_BASE ?? spec.app.base;
+  base = base ?? process.env.MOCKDIFF_BASE ?? spec.app.base;
   const states = only ? spec.states.filter((s) => only.includes(s.id)) : spec.states;
   if (!states.length) throw new Error(`no state matches ${only.join(", ")}; the spec has ${spec.states.map((s) => s.id).join(", ")}`);
-  if (states.some((s) => s.app.path) && !base) throw new Error("app paths need a base URL: app.base in the spec, --base or REDLINE_BASE");
+  if (states.some((s) => s.app.path) && !base) throw new Error("app paths need a base URL: app.base in the spec, --base or MOCKDIFF_BASE");
 
   if (cookie && !spec.app.login?.cookie) throw new Error("--cookie needs app.login.cookie in the spec to name the cookie");
   const session = cookie ? { name: spec.app.login.cookie, value: cookie } : spec.app.login ? loginCookie(spec.app.login) : null;
@@ -135,7 +135,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
         app: { img: `data:image/png;base64,${appPng.toString("base64")}`, w: appSize.w, h: appSize.h, url, landedOn, consoleErrors },
         marks,
       });
-      // Everything about this state but the pictures, for `redline brief`.
+      // Everything about this state but the pictures, for `mockdiff brief`.
       fs.writeFileSync(
         path.join(dir, "marks.json"),
         JSON.stringify({
@@ -148,7 +148,7 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
     }
 
     const data = { title: spec.title, name: spec.name, spec: path.relative(spec.root, spec.file), generated: new Date().toISOString(), states: result, warnings: [...warnings, ...notices] };
-    const html = fs.readFileSync(VIEWER, "utf8").replace("/*REDLINE_DATA*/null", () => JSON.stringify(data).replace(/</g, "\\u003c"));
+    const html = fs.readFileSync(VIEWER, "utf8").replace("/*MOCKDIFF_DATA*/null", () => JSON.stringify(data).replace(/</g, "\\u003c"));
     const index = path.join(spec.out, "index.html");
     fs.writeFileSync(index, html);
 

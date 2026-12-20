@@ -1,22 +1,22 @@
-# redline
+# mockdiff
 
 Where a built page drifts from its design.
 
-redline renders a design artboard and the matching page of the running app side by side, rings every difference you've named on both, and writes a viewer that lets you walk through them. It also writes one PNG board per state for a PR.
+mockdiff renders a design artboard and the matching page of the running app side by side, rings every difference you've named on both, and writes a viewer that lets you walk through them. It also writes one PNG board per state for a PR.
 
-Marks point at elements, not pixels: each one names what it's about on each side ("the action buttons", "the totals"), and redline measures where that is on every run. When a layout shifts, the rings follow; when a selector stops matching, the run says so.
+Marks point at elements, not pixels: each one names what it's about on each side ("the action buttons", "the totals"), and mockdiff measures where that is on every run. When a layout shifts, the rings follow; when a selector stops matching, the run says so.
 
 ## Use
 
-Requires Node 20+. Playwright comes from the project being checked when it has it, else from redline's own dependency (`npx playwright install chromium` once).
+Requires Node 20+. Playwright comes from the project being checked when it has it, else from mockdiff's own dependency (`npx playwright install chromium` once).
 
 ```sh
-redline run docs/design/redline/invoice-editor.json        # everything
-redline run spec.json --state draft --open                 # one state, then open the viewer
-redline brief list 7                                       # what an agent needs to fix mark 7 of "list"
-redline status list 7 fixed                                # record it
-redline run spec.json --base http://localhost:3005         # another instance of the app
-redline render Artboard.dc.html --props '{"variant":"sent"}' # just the design, as HTML + PNG
+mockdiff run docs/design/mockdiff/invoice-editor.json        # everything
+mockdiff run spec.json --state draft --open                 # one state, then open the viewer
+mockdiff brief list 7                                       # what an agent needs to fix mark 7 of "list"
+mockdiff status list 7 fixed                                # record it
+mockdiff run spec.json --base http://localhost:3005         # another instance of the app
+mockdiff render Artboard.dc.html --props '{"variant":"sent"}' # just the design, as HTML + PNG
 ```
 
 A run prints JSON (where the viewer and boards are, what each mark matched, and any problems) and exits 1 when a mark matched nothing or the page misbehaved (redirected, 4xx).
@@ -37,21 +37,21 @@ Output, under the spec's `out` folder:
 Every mark in the viewer has a copy button, and each view has **Copy open for an agent**. What's copied is a short message to paste into any agent's thread:
 
 ```
-Fix redline mark list #7, "Client cell" (Invoices · List, page /en/invoices).
+Fix mockdiff mark list #7, "Client cell" (Invoices · List, page /en/invoices).
 Design: bold client name with a grey job line under it ("Heating repair"). App: the client name only, regular weight.
-Run `redline brief docs/design/redline/invoices.json list 7` first: it has close-ups of the design and the app, …
+Run `mockdiff brief docs/design/mockdiff/invoices.json list 7` first: it has close-ups of the design and the app, …
 ```
 
-`redline brief list 7` is the rest of what the agent needs, from the last run:
+`mockdiff brief list 7` is the rest of what the agent needs, from the last run:
 
 - the note, the app page and the design board;
 - the page file serving the route (Next.js app router) and the parts it imports;
 - close-up crops of both sides with the mark drawn, to look at before changing anything;
 - the styles that differ between the two elements (font, size, weight, color, background, border, padding, radius, shadow), type read from the element holding the words;
 - where the app's words appear in the code, directly or through a translation key;
-- when it's done: the run passes, the new crop matches, and `redline status list 7 fixed` records it.
+- when it's done: the run passes, the new crop matches, and `mockdiff status list 7 fixed` records it.
 
-The spec can be left out of `run`, `brief` and `status` when exactly one spec in the repository (a .json file in a folder named `redline`, or `*.redline.json`) has that state. Mark numbers are per view, so a request always names both: "fix list 7".
+The spec can be left out of `run`, `brief` and `status` when exactly one spec in the repository (a .json file in a folder named `mockdiff`, or `*.mockdiff.json`) has that state. Mark numbers are per view, so a request always names both: "fix list 7".
 
 ## The viewer
 
@@ -69,7 +69,7 @@ One JSON file per page. Paths are relative to the spec, except `out`, which is r
 ```jsonc
 {
   "title": "Invoice editor",
-  "out": ".run/redline",
+  "out": ".run/mockdiff",
   "viewport": { "width": 1440, "height": 1320 },     // else the artboard's own size
   "design": {
     "file": "artboards/InvoiceEditor.dc.html",       // a Claude Design artboard
@@ -77,7 +77,7 @@ One JSON file per page. Paths are relative to the spec, except `out`, which is r
     "blobs": { "14194e87…": "../../public/logo.svg" } // canvas uploads, which only the canvas serves
   },
   "app": {
-    "base": "http://localhost:3000",                  // --base or REDLINE_BASE override it
+    "base": "http://localhost:3000",                  // --base or MOCKDIFF_BASE override it
     "login": { "command": "scripts/fw login", "cookie": "fw-session" }
   },
   "states": [
@@ -116,7 +116,7 @@ One JSON file per page. Paths are relative to the spec, except `out`, which is r
 
 ### Design artboards
 
-redline renders Claude Design `.dc.html` artboards without the canvas: it runs the artboard's `renderVals()` for the state's `props` (on top of the defaults the artboard declares) and evaluates its `{{ }}`, `<sc-if>` and `<sc-for>` template. Interactive state (`setState`) is ignored: what renders is each prop combination's first frame. Save the artboard next to the spec, so a run doesn't depend on the canvas and a change to the design shows up in review.
+mockdiff renders Claude Design `.dc.html` artboards without the canvas: it runs the artboard's `renderVals()` for the state's `props` (on top of the defaults the artboard declares) and evaluates its `{{ }}`, `<sc-if>` and `<sc-for>` template. Interactive state (`setState`) is ignored: what renders is each prop combination's first frame. Save the artboard next to the spec, so a run doesn't depend on the canvas and a change to the design shows up in review.
 
 ## Not yet
 

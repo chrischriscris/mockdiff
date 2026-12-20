@@ -101,7 +101,7 @@ export function loadSpec(file) {
     root,
     name,
     title: raw.title ?? name,
-    out: path.join(path.resolve(root, raw.out ?? ".redline"), name),
+    out: path.join(path.resolve(root, raw.out ?? ".mockdiff"), name),
     design: {
       blobs: Object.fromEntries(Object.entries(raw.design.blobs ?? {}).map(([id, p]) => [id, rel(p)])),
     },

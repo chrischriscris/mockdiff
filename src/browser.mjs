@@ -1,5 +1,5 @@
 // Playwright comes from the project being checked when it has it (so its browsers are already
-// installed), else from wherever redline itself can resolve it.
+// installed), else from wherever mockdiff itself can resolve it.
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,7 @@ export function loadChromium(projectDir) {
       } catch {}
     }
   }
-  throw new Error("redline needs Playwright: add playwright to the project (npm i -D playwright && npx playwright install chromium)");
+  throw new Error("mockdiff needs Playwright: add playwright to the project (npm i -D playwright && npx playwright install chromium)");
 }
 
 // Lets client-side data fetches finish. A dev server's HMR socket is not network activity, so

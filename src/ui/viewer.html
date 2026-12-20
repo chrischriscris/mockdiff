@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Redline</title>
+<title>Mockdiff</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&display=swap">
 <style>
@@ -149,13 +149,13 @@ body.board .foot{margin-top:16px;font-size:12px;color:#55657A}
 <body>
 <div id="app"></div>
 <div id="tip" role="tooltip" hidden></div>
-<script>window.REDLINE = /*REDLINE_DATA*/null;</script>
+<script>window.MOCKDIFF = /*MOCKDIFF_DATA*/null;</script>
 <script>
 (() => {
-const D = window.REDLINE;
+const D = window.MOCKDIFF;
 const app = document.getElementById("app");
 const tip = document.getElementById("tip");
-if (!D) { app.innerHTML = '<p class="empty">No data: this is the template; run <code>redline run &lt;spec&gt;</code>.</p>'; return; }
+if (!D) { app.innerHTML = '<p class="empty">No data: this is the template; run <code>mockdiff run &lt;spec&gt;</code>.</p>'; return; }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -506,21 +506,21 @@ if (!board) {
 function agentText(which) {
   const st = state();
   const where = (() => { try { return new URL(st.app.url).pathname + new URL(st.app.url).search; } catch { return st.app.url; } })();
-  const cmd = (n) => `redline brief ${D.spec} ${st.id} ${n}`;
+  const cmd = (n) => `mockdiff brief ${D.spec} ${st.id} ${n}`;
   if (which !== "all") {
     const m = st.marks.find((k) => k.n === Number(which));
     return [
-      `Fix redline mark ${st.id} #${m.n}, "${m.title}" (${D.title} · ${st.title}, page ${where}).`,
+      `Fix mockdiff mark ${st.id} #${m.n}, "${m.title}" (${D.title} · ${st.title}, page ${where}).`,
       m.note,
       `Run \`${cmd(m.n)}\` first: it has close-ups of the design and the app, the styles that differ, where the code probably is, and how to check the fix. Change only what this mark is about.`,
     ].join("\n");
   }
   const open = st.marks.filter((m) => m.status === "open");
   return [
-    `Fix the open redline marks on ${D.title} · ${st.title} (page ${where}), one at a time:`,
+    `Fix the open mockdiff marks on ${D.title} · ${st.title} (page ${where}), one at a time:`,
     ...open.map((m) => `- #${m.n} ${m.title}: ${m.note}`),
     "",
-    `For each, run \`${cmd("<n>")}\` first (close-ups, differing styles, likely code, how to check), fix it, then \`redline status ${D.spec} ${st.id} <n> fixed\`. Skip any that turn out to be data rather than design, and say why.`,
+    `For each, run \`${cmd("<n>")}\` first (close-ups, differing styles, likely code, how to check), fix it, then \`mockdiff status ${D.spec} ${st.id} <n> fixed\`. Skip any that turn out to be data rather than design, and say why.`,
   ].join("\n");
 }
 
@@ -547,12 +547,12 @@ function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
-  try { localStorage.setItem("redline-theme", root.dataset.theme); } catch {}
+  try { localStorage.setItem("mockdiff-theme", root.dataset.theme); } catch {}
 }
-try { const t = localStorage.getItem("redline-theme"); if (t && !board) document.documentElement.dataset.theme = t; } catch {}
+try { const t = localStorage.getItem("mockdiff-theme"); if (t && !board) document.documentElement.dataset.theme = t; } catch {}
 if (board) document.documentElement.dataset.theme = "light";
 
-document.title = `${D.title} · Redline`;
+document.title = `${D.title} · Mockdiff`;
 render();
 Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => document.body.setAttribute("data-ready", ""));
 })();

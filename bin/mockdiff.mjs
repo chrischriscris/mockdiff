@@ -10,23 +10,23 @@ import { resolveSpec } from "../src/find.mjs";
 import { run } from "../src/run.mjs";
 import { STATUSES, loadSpec } from "../src/spec.mjs";
 
-const HELP = `redline: where a built page drifts from its design.
+const HELP = `mockdiff: where a built page drifts from its design.
 
-  redline run [spec.json] [STATE]... [--base URL] [--cookie VALUE] [--no-png] [--open]
+  mockdiff run [spec.json] [STATE]... [--base URL] [--cookie VALUE] [--no-png] [--open]
       render each state's design, screenshot its app page, ring every mark on both sides,
       and write a viewer (index.html), one PNG board per state and report.json
-  redline brief [spec.json] STATE N [--json]
+  mockdiff brief [spec.json] STATE N [--json]
       everything needed to fix mark N of STATE: the note, close-up crops of both sides, the
       styles that differ, where the code probably is, and how to check the fix
-  redline status [spec.json] STATE N open|fixed|intended|wontfix
+  mockdiff status [spec.json] STATE N open|fixed|intended|wontfix
       record a mark's status in the spec
 
   The spec can be left out when exactly one spec in this repository (a .json file in a folder
-  named redline, or *.redline.json) has the state: redline brief list 7
-  redline render <artboard.dc.html> [--props JSON] [--width PX --height PX] [--out DIR]
+  named mockdiff, or *.mockdiff.json) has the state: mockdiff brief list 7
+  mockdiff render <artboard.dc.html> [--props JSON] [--width PX --height PX] [--out DIR]
       render a Claude Design artboard to static HTML and a PNG, nothing else
 
-  --base URL     the app's origin, for states given as paths (else app.base or REDLINE_BASE)
+  --base URL     the app's origin, for states given as paths (else app.base or MOCKDIFF_BASE)
   --cookie V     session cookie value instead of running app.login.command
   --state ID     only this state (repeatable)
   --no-png       skip the PNG boards
@@ -54,7 +54,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 function die(message) {
-  console.error(`redline: ${message}`);
+  console.error(`mockdiff: ${message}`);
   process.exit(2);
 }
 
@@ -65,7 +65,7 @@ try {
   if (!command || flags.help || flags.h || command === "help") {
     console.log(HELP);
   } else if (command === "run") {
-    if (!target) die("run needs a spec file or a state; see redline --help");
+    if (!target) die("run needs a spec file or a state; see mockdiff --help");
     const { file, rest } = resolveSpec(positional.slice(1));
     const spec = loadSpec(file);
     const only = [...flags.state, ...rest];
@@ -81,7 +81,7 @@ try {
   } else if (command === "brief") {
     const { file, rest } = resolveSpec(positional.slice(1));
     const [stateId, n] = rest;
-    if (!stateId || !Number(n)) die("brief needs a state and a mark number: redline brief list 7");
+    if (!stateId || !Number(n)) die("brief needs a state and a mark number: mockdiff brief list 7");
     const spec = loadSpec(file);
     const b = await brief(spec, stateId, Number(n));
     const specArg = path.relative(process.cwd(), spec.file);
@@ -121,7 +121,7 @@ try {
     await browser.close();
     console.log(JSON.stringify({ ok: true, html, png, props: art.props, viewport, missingBlobs: art.missingBlobs }, null, 2));
   } else {
-    die(`unknown command ${command}; see redline --help`);
+    die(`unknown command ${command}; see mockdiff --help`);
   }
 } catch (error) {
   die(error.message);

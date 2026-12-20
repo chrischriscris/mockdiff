@@ -1,5 +1,5 @@
-// `redline brief list 7` without naming the spec: find the spec in this repository whose states
-// include that id. Specs live in a folder named redline, or are named *.redline.json.
+// `mockdiff brief list 7` without naming the spec: find the spec in this repository whose states
+// include that id. Specs live in a folder named mockdiff, or are named *.mockdiff.json.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ export function findSpecs(cwd = process.cwd()) {
   try {
     files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "*.json"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
       .split("\n")
-      .filter((f) => /(^|\/)redline\/[^/]+\.json$|\.redline\.json$/.test(f));
+      .filter((f) => /(^|\/)mockdiff\/[^/]+\.json$|\.mockdiff\.json$/.test(f));
   } catch {}
   return files
     .map((f) => path.join(root, f))
@@ -35,5 +35,5 @@ export function resolveSpec(args) {
   if (having.length === 1) return { file: having[0], rest: args };
   if (having.length > 1) throw new Error(`more than one spec has a state "${stateId}": ${having.map(rel).join(", ")}; name the spec first`);
   const ids = specs.flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")).states.map((s) => s.id));
-  throw new Error(specs.length ? `no spec here has a state "${stateId}"; states: ${ids.join(", ")}` : "no redline spec found in this repository; name the spec file first");
+  throw new Error(specs.length ? `no spec here has a state "${stateId}"; states: ${ids.join(", ")}` : "no mockdiff spec found in this repository; name the spec file first");
 }

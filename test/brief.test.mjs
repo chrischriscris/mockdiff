@@ -19,7 +19,7 @@ describe("styleDiff", () => {
 
 describe("routeFile", () => {
   test("finds the page under groups and dynamic segments", () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "redline-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "mockdiff-"));
     const page = path.join(root, "app/[locale]/(routes)/invoices/[invoiceId]/page.tsx");
     fs.mkdirSync(path.dirname(page), { recursive: true });
     fs.writeFileSync(page, "");
