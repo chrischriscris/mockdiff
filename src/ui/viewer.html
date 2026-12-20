@@ -93,12 +93,20 @@ h1,h2{margin:0;color:var(--h);letter-spacing:-.02em}
 .handle span::after{right:1px;border-left-color:var(--accent-ink)}
 
 /* Legend */
-.legend{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto;padding:16px;background:var(--panel);border-radius:14px;box-shadow:var(--shadow),inset 0 0 0 1px var(--line)}
+.legend{position:sticky;top:calc(var(--top, 64px) + 20px);max-height:calc(100vh - var(--top, 64px) - 40px);overflow:auto;padding:16px;background:var(--panel);border-radius:14px;box-shadow:var(--shadow),inset 0 0 0 1px var(--line)}
 @media (max-width:1180px){.legend{position:static;max-height:none}}
 .legend h2{font-size:15px;margin-bottom:2px}
 .legend .sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
 .legend ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
-.item{width:100%;display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 8px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer}
+.legend li{position:relative}
+.copy{position:absolute;top:6px;right:4px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:var(--panel);color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s}
+.legend li:hover .copy,.copy:focus-visible,.item.sel+.copy{opacity:1}
+.copy:hover{color:var(--h);box-shadow:inset 0 0 0 1px var(--line)}
+@media (hover:none){.copy{opacity:1}}
+.legend-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.copy-all{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:7px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+.copied{position:fixed;left:50%;bottom:24px;z-index:60;transform:translateX(-50%);padding:9px 14px;border-radius:9px;background:var(--h);color:var(--panel);font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.item{width:100%;padding-right:36px;display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 8px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer}
 .item:hover,.item.hot{background:var(--raised)}
 .item.sel{background:var(--raised);box-shadow:inset 0 0 0 1px var(--line),inset 3px 0 0 var(--mark)}
 .item .num{width:24px;height:24px;border-radius:12px;background:var(--mark);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
@@ -151,6 +159,7 @@ if (!D) { app.innerHTML = '<p class="empty">No data: this is the template; run <
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const COPY_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
 const MODES = [["side", "Side by side"], ["slider", "Slider"], ["overlay", "Overlay"]];
 
 // Screenshots become blob URLs once, so re-renders don't re-parse the data URIs.
@@ -266,14 +275,15 @@ function legendHTML(st) {
       <span class="num">${m.n}</span>
       <span><span class="t">${esc(m.title)}${board ? "" : ` <span class="chip ${m.type}">${m.type}</span>`}${m.status !== "open" ? ` <span class="chip status">${m.status}</span>` : ""}</span>
       ${m.note ? `<span class="note">${esc(m.note)}</span>` : ""}
-      ${notes.length && !board ? `<span class="warn">${notes.join(" · ")}</span>` : ""}${only && !board ? `<span class="only">${only}</span>` : ""}</span></button></li>`;
+      ${notes.length && !board ? `<span class="warn">${notes.join(" · ")}</span>` : ""}${only && !board ? `<span class="only">${only}</span>` : ""}</span></button>${board ? "" : `<button type="button" class="copy" data-copy="${m.n}" aria-label="Copy mark ${m.n} for an agent" title="Copy for an agent">${COPY_ICON}</button>`}</li>`;
   }).join("");
   if (board) {
     const fixed = st.marks.filter((m) => m.status === "fixed");
     return `<div class="legend"><ol>${items}</ol>${fixed.length ? `<p class="fixed"><b>Fixed:</b> ${fixed.map((m) => esc(m.title)).join(" · ")}</p>` : ""}</div>`;
   }
   return `<aside class="legend" aria-label="Differences">
-    <h2>Differences</h2><p class="sub">${counts.open} open of ${counts.all} · click one to zoom both sides</p>
+    <div class="legend-head"><h2>Differences</h2>${counts.open ? `<button type="button" class="copy-all" data-copy="all">${COPY_ICON}Copy open for an agent</button>` : ""}</div>
+    <p class="sub">${counts.open} open of ${counts.all} · click one to zoom both sides</p>
     ${warns.length ? `<div class="warnings"><b>${warns.length} problem${warns.length > 1 ? "s" : ""} in this run</b><ul>${warns.map((w) => `<li>${esc(w.replace(/^[\w-]+:?\s*/, ""))}</li>`).join("")}</ul></div>` : ""}
     ${items ? `<ol>${items}</ol>` : `<p class="empty">${st.marks.length ? "Nothing open." : "No marks yet. Add them to the spec's marks list."}</p>`}
     <p class="keys"><kbd>j</kbd> <kbd>k</kbd> next and previous · <kbd>esc</kbd> fit · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> views · <kbd>t</kbd> theme</p>
@@ -307,6 +317,9 @@ function render() {
 
 // Views and zoom. Each view shows one or two worlds that share one transform.
 function setupViews(st) {
+  // The header wraps on narrow screens or with many states; the sticky legend sits under it.
+  const top = app.querySelector(".top");
+  if (top) document.documentElement.style.setProperty("--top", `${top.offsetHeight}px`);
   views = [...app.querySelectorAll(".view")].map((el) => {
     const worlds = [...el.querySelectorAll(".world")];
     const sides = worlds.map((w) => w.dataset.side);
@@ -421,6 +434,8 @@ function hideTip() { tip.hidden = true; }
 
 if (!board) {
   app.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-copy]");
+    if (c) return copyForAgent(c.dataset.copy);
     const t = e.target.closest("[data-state],[data-mode],[data-filter],[data-theme-toggle],[data-n]");
     if (!t) {
       if (e.target.closest(".view") && ui.sel) select(ui.sel);
@@ -485,6 +500,47 @@ if (!board) {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => { layoutViews(); focusSelection(false); }, 60);
   }).observe(app);
+}
+
+// What a person pastes into an agent's thread: enough to start, and the command for the rest.
+function agentText(which) {
+  const st = state();
+  const where = (() => { try { return new URL(st.app.url).pathname + new URL(st.app.url).search; } catch { return st.app.url; } })();
+  const cmd = (n) => `redline brief ${D.spec} ${st.id} ${n}`;
+  if (which !== "all") {
+    const m = st.marks.find((k) => k.n === Number(which));
+    return [
+      `Fix redline mark ${st.id} #${m.n}, "${m.title}" (${D.title} · ${st.title}, page ${where}).`,
+      m.note,
+      `Run \`${cmd(m.n)}\` first: it has close-ups of the design and the app, the styles that differ, where the code probably is, and how to check the fix. Change only what this mark is about.`,
+    ].join("\n");
+  }
+  const open = st.marks.filter((m) => m.status === "open");
+  return [
+    `Fix the open redline marks on ${D.title} · ${st.title} (page ${where}), one at a time:`,
+    ...open.map((m) => `- #${m.n} ${m.title}: ${m.note}`),
+    "",
+    `For each, run \`${cmd("<n>")}\` first (close-ups, differing styles, likely code, how to check), fix it, then \`redline status ${D.spec} ${st.id} <n> fixed\`. Skip any that turn out to be data rather than design, and say why.`,
+  ].join("\n");
+}
+
+async function copyForAgent(which) {
+  const text = agentText(which);
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  const note = document.createElement("div");
+  note.className = "copied"; note.setAttribute("role", "status");
+  note.textContent = ok ? (which === "all" ? "Copied the open marks for an agent" : `Copied mark ${which} for an agent`) : "Couldn't copy: select the text in the console";
+  if (!ok) console.log(text);
+  document.body.appendChild(note);
+  setTimeout(() => note.remove(), 1800);
 }
 
 function toggleTheme() {

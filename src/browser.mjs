@@ -53,3 +53,63 @@ export async function measure(page, selectors) {
   const round = (n) => Math.round(n * 10) / 10;
   return { box: box && { x: round(box.x), y: round(box.y), w: round(box.w), h: round(box.h) }, count, errors };
 }
+
+const STYLE_PROPS = [
+  "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textTransform",
+  "color", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor", "borderRadius",
+  "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "boxShadow", "textDecorationLine",
+];
+
+// The first visible element matching the selectors: its tag, text and the computed styles that
+// make up how it looks, for saying what differs between two sides.
+export async function inspect(page, selectors) {
+  for (const selector of Array.isArray(selectors) ? selectors : [selectors]) {
+    let el;
+    try {
+      el = (await page.locator(selector).all())[0];
+    } catch {
+      continue;
+    }
+    if (!el || !(await el.isVisible().catch(() => false))) continue;
+    return el.evaluate((node, props) => {
+      const hex = (c) => {
+        const m = c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return c;
+        if (m[4] !== undefined && Number(m[4]) === 0) return "transparent";
+        const h = "#" + [m[1], m[2], m[3]].map((v) => Math.round(Number(v)).toString(16).padStart(2, "0")).join("").toUpperCase();
+        return m[4] !== undefined && Number(m[4]) < 1 ? `${h} at ${Math.round(Number(m[4]) * 100)}%` : h;
+      };
+      const read = (el) => {
+        const cs = getComputedStyle(el);
+        const out = {};
+        for (const p of props) {
+          let v = cs[p];
+          if (/color/i.test(p)) v = hex(v);
+          if (p === "fontFamily") v = v.split(",")[0].replace(/["']/g, "").trim();
+          if (p === "boxShadow") v = v === "none" ? "none" : v.replace(/rgba?\([^)]*\)/g, hex).slice(0, 120);
+          out[p] = v;
+        }
+        return out;
+      };
+      // Type is read where the words are: the first element that holds text itself.
+      const ownText = (el) => [...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
+      let textEl = node;
+      if (!ownText(node) && !/^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)) {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
+        for (let el = walker.nextNode(); el; el = walker.nextNode()) if (ownText(el)) { textEl = el; break; }
+      }
+      const styles = read(node);
+      const textStyles = textEl === node ? styles : read(textEl);
+      const text = (node.innerText ?? node.value ?? node.textContent ?? "").replace(/[ \t]+/g, " ").trim().slice(0, 300);
+      return {
+        tag: node.tagName.toLowerCase(),
+        text: text || node.value || "",
+        label: node.getAttribute("aria-label") ?? node.getAttribute("placeholder") ?? null,
+        textTag: textEl.tagName.toLowerCase(),
+        styles,
+        textStyles,
+      };
+    }, STYLE_PROPS);
+  }
+  return null;
+}

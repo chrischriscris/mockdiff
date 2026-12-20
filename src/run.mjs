@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { loadChromium, measure, settle } from "./browser.mjs";
+import { inspect, loadChromium, measure, settle } from "./browser.mjs";
 import { renderArtboard } from "./dc.mjs";
 import { outline } from "./outline.mjs";
 
@@ -110,8 +110,14 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
           for (const e of m.errors) warnings.push(`${state.id} #${mark.n} ${name}: ${e}`);
           if (!m.box) warnings.push(`${state.id} #${mark.n} ${mark.title}: nothing visible on the ${name} side matches ${sd.selectors.join(" | ")}`);
         }
+        // What each marked element is and how it looks; a placed spot (`near`) has no element.
+        const info = {
+          design: mark.design.selectors.length && !mark.design.place ? await inspect(designPage, mark.design.selectors) : null,
+          app: mark.app.selectors.length && !mark.app.place ? await inspect(appPage, mark.app.selectors) : null,
+        };
         marks.push({
           ...mark,
+          info,
           design: d?.box ?? null,
           app: a?.box ?? null,
           found: { design: d?.count ?? null, app: a?.count ?? null },
@@ -129,6 +135,16 @@ export async function run(spec, { base, cookie, only, boards = true } = {}) {
         app: { img: `data:image/png;base64,${appPng.toString("base64")}`, w: appSize.w, h: appSize.h, url, landedOn, consoleErrors },
         marks,
       });
+      // Everything about this state but the pictures, for `redline brief`.
+      fs.writeFileSync(
+        path.join(dir, "marks.json"),
+        JSON.stringify({
+          spec: path.relative(spec.root, spec.file),
+          state: { id: state.id, title: state.title, viewport, design: { file: path.relative(spec.root, state.design.file), props: art.props, w: designSize.w, h: designSize.h }, app: { url, w: appSize.w, h: appSize.h } },
+          generated: new Date().toISOString(),
+          marks,
+        }, null, 2),
+      );
     }
 
     const data = { title: spec.title, name: spec.name, spec: path.relative(spec.root, spec.file), generated: new Date().toISOString(), states: result, warnings: [...warnings, ...notices] };

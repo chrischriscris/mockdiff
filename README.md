@@ -13,6 +13,8 @@ Requires Node 20+. Playwright comes from the project being checked when it has i
 ```sh
 redline run docs/design/redline/invoice-editor.json        # everything
 redline run spec.json --state draft --open                 # one state, then open the viewer
+redline brief list 7                                       # what an agent needs to fix mark 7 of "list"
+redline status list 7 fixed                                # record it
 redline run spec.json --base http://localhost:3005         # another instance of the app
 redline render Artboard.dc.html --props '{"variant":"sent"}' # just the design, as HTML + PNG
 ```
@@ -29,6 +31,27 @@ Output, under the spec's `out` folder:
 | `<state>/design.png`, `app.png` | The raw screenshots |
 | `<state>/design.html` | The rendered artboard |
 | `<state>/design.outline.json`, `app.outline.json` | Every heading, control and text on each side with its box and a selector, for writing marks |
+
+## Handing a mark to an agent
+
+Every mark in the viewer has a copy button, and each view has **Copy open for an agent**. What's copied is a short message to paste into any agent's thread:
+
+```
+Fix redline mark list #7, "Client cell" (Invoices · List, page /en/invoices).
+Design: bold client name with a grey job line under it ("Heating repair"). App: the client name only, regular weight.
+Run `redline brief docs/design/redline/invoices.json list 7` first: it has close-ups of the design and the app, …
+```
+
+`redline brief list 7` is the rest of what the agent needs, from the last run:
+
+- the note, the app page and the design board;
+- the page file serving the route (Next.js app router) and the parts it imports;
+- close-up crops of both sides with the mark drawn, to look at before changing anything;
+- the styles that differ between the two elements (font, size, weight, color, background, border, padding, radius, shadow), type read from the element holding the words;
+- where the app's words appear in the code, directly or through a translation key;
+- when it's done: the run passes, the new crop matches, and `redline status list 7 fixed` records it.
+
+The spec can be left out of `run`, `brief` and `status` when exactly one spec in the repository (a .json file in a folder named `redline`, or `*.redline.json`) has that state. Mark numbers are per view, so a request always names both: "fix list 7".
 
 ## The viewer
 
@@ -97,7 +120,7 @@ redline renders Claude Design `.dc.html` artboards without the canvas: it runs t
 ## Not yet
 
 - Suggested marks: compare labels, headings, fields and styles on both sides and propose differences to accept or dismiss.
-- Re-check: flip a mark to fixed when its difference is gone.
+- Re-check: say on each run which marks' styles now match, so a fix can be confirmed without looking.
 - Arrows ("this moved from here to there") and drawing marks in the viewer.
 - Dark and phone captures of the app as part of one state.
 - Fetching the artboard from the canvas instead of a saved copy.

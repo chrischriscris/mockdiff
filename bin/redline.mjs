@@ -5,14 +5,24 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadChromium, settle } from "../src/browser.mjs";
 import { renderArtboard } from "../src/dc.mjs";
+import { brief, briefMarkdown } from "../src/brief.mjs";
+import { resolveSpec } from "../src/find.mjs";
 import { run } from "../src/run.mjs";
-import { loadSpec } from "../src/spec.mjs";
+import { STATUSES, loadSpec } from "../src/spec.mjs";
 
 const HELP = `redline: where a built page drifts from its design.
 
-  redline run <spec.json> [--state ID]... [--base URL] [--cookie VALUE] [--no-png] [--open]
+  redline run [spec.json] [STATE]... [--base URL] [--cookie VALUE] [--no-png] [--open]
       render each state's design, screenshot its app page, ring every mark on both sides,
       and write a viewer (index.html), one PNG board per state and report.json
+  redline brief [spec.json] STATE N [--json]
+      everything needed to fix mark N of STATE: the note, close-up crops of both sides, the
+      styles that differ, where the code probably is, and how to check the fix
+  redline status [spec.json] STATE N open|fixed|intended|wontfix
+      record a mark's status in the spec
+
+  The spec can be left out when exactly one spec in this repository (a .json file in a folder
+  named redline, or *.redline.json) has the state: redline brief list 7
   redline render <artboard.dc.html> [--props JSON] [--width PX --height PX] [--out DIR]
       render a Claude Design artboard to static HTML and a PNG, nothing else
 
@@ -55,17 +65,40 @@ try {
   if (!command || flags.help || flags.h || command === "help") {
     console.log(HELP);
   } else if (command === "run") {
-    if (!target) die("run needs a spec file; see redline --help");
-    const spec = loadSpec(target);
+    if (!target) die("run needs a spec file or a state; see redline --help");
+    const { file, rest } = resolveSpec(positional.slice(1));
+    const spec = loadSpec(file);
+    const only = [...flags.state, ...rest];
     const report = await run(spec, {
       base: flags.base,
       cookie: flags.cookie,
-      only: flags.state.length ? flags.state : null,
+      only: only.length ? only : null,
       boards: !flags["no-png"],
     });
     console.log(JSON.stringify(report, null, 2));
     if (flags.open) open(report.html);
     process.exitCode = report.ok ? 0 : 1;
+  } else if (command === "brief") {
+    const { file, rest } = resolveSpec(positional.slice(1));
+    const [stateId, n] = rest;
+    if (!stateId || !Number(n)) die("brief needs a state and a mark number: redline brief list 7");
+    const spec = loadSpec(file);
+    const b = await brief(spec, stateId, Number(n));
+    const specArg = path.relative(process.cwd(), spec.file);
+    console.log(flags.json ? JSON.stringify(b, null, 2) : briefMarkdown(b, specArg));
+  } else if (command === "status") {
+    const { file, rest } = resolveSpec(positional.slice(1));
+    const [stateId, n, status] = rest;
+    if (!stateId || !Number(n) || !STATUSES.includes(status)) die(`status needs a state, a mark number and one of ${STATUSES.join(", ")}`);
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    const state = raw.states.find((s) => s.id === stateId);
+    const mark = state?.marks?.[Number(n) - 1];
+    if (!mark) die(`${stateId} has no mark ${n}`);
+    const was = mark.status ?? "open";
+    if (status === "open") delete mark.status;
+    else mark.status = status;
+    fs.writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+    console.log(JSON.stringify({ ok: true, spec: path.relative(process.cwd(), file), state: stateId, n: Number(n), title: mark.title, was, now: status }));
   } else if (command === "render") {
     if (!target) die("render needs an artboard file");
     const props = flags.props ? JSON.parse(flags.props) : {};
