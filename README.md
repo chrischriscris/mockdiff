@@ -41,6 +41,14 @@ To have `mockdiff` on your PATH, run `ln -s "$PWD/bin/mockdiff.mjs" ~/.local/bin
 
 </details>
 
+## The hub
+
+Every run also adds its spec to one page for the whole machine: `~/.mockdiff/index.html`. Open it with `mockdiff hub --open`. It groups specs by project, across repositories and worktrees. Each view shows its board, open marks by type, warnings and when it last ran. A view links into its viewer, and each spec has a copy button for its run command.
+
+![The hub: totals, then each spec's views with their boards and open counts](docs/img/hub.png)
+
+The hub reads each spec again whenever it's rebuilt, so `mockdiff status` updates its counts without a new run. Specs that no longer exist, such as those in a removed worktree, drop out on their own.
+
 ## Hand a mark to an agent
 
 Every mark has a copy button, and each state has a **Copy open for an agent** button. The copied text is a short request to paste into any agent's chat:
@@ -77,6 +85,7 @@ The brief also covers:
 | `mockdiff run [spec] [STATE]…` | Screenshot both sides, place the marks, and write the viewer, PNG boards and `report.json` |
 | `mockdiff brief [spec] STATE N` | Everything an agent needs to fix mark N. Add `--json` for JSON |
 | `mockdiff status [spec] STATE N fixed` | Record a mark's status: `open`, `fixed`, `intended` or `wontfix` |
+| `mockdiff hub [--open]` | Rebuild the hub page, `~/.mockdiff/index.html` |
 | `mockdiff render Artboard.dc.html` | Render just the design to HTML and a PNG |
 
 `run` options:

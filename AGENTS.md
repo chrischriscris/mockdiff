@@ -47,9 +47,12 @@ Selectors that last:
   "boards": [".../checkout-cart.png"],
   "states": [{ "id": "cart", "url": "...", "marks": [{ "n": 1, "title": "Heading", "design": 1, "app": 1 }] }],
   "warnings": [],                     // things to fix in the spec or the app
-  "notices": []                       // things that don't fail the run, such as design images with no local copy
+  "notices": [],                      // things that don't fail the run, such as design images with no local copy
+  "hub": "~/.mockdiff/index.html"
 }
 ```
+
+`hub` is the path of the machine-wide hub page, which every run and `status` change rebuilds. Tests and scripts can set `MOCKDIFF_HOME` to keep it elsewhere.
 
 In `marks`, `design` and `app` count the elements each selector matched. The exit codes:
 - `0`: everything was found.
@@ -73,4 +76,5 @@ bin/mockdiff.mjs brief cart 6
   - `src/dc.mjs` renders the artboards.
   - `src/brief.mjs` writes the briefs.
   - `src/ui/viewer.html` is the viewer, one file with no dependencies.
-- To remake the README pictures, run the example, then `node docs/shots.mjs`.
+  - `src/hub.mjs` and `src/ui/hub.html` make the hub.
+- To remake the README pictures, run `MOCKDIFF_HOME=.mockdiff/hub bin/mockdiff.mjs run examples/checkout/mockdiff/checkout.json`, then `node docs/shots.mjs`.

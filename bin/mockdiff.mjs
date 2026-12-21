@@ -7,6 +7,7 @@ import { loadChromium, settle } from "../src/browser.mjs";
 import { renderArtboard } from "../src/dc.mjs";
 import { brief, briefMarkdown } from "../src/brief.mjs";
 import { resolveSpec } from "../src/find.mjs";
+import { buildHub, recordRun } from "../src/hub.mjs";
 import { run } from "../src/run.mjs";
 import { STATUSES, loadSpec } from "../src/spec.mjs";
 
@@ -23,6 +24,9 @@ const HELP = `mockdiff: where a built page drifts from its design.
 
   The spec can be left out when exactly one spec in this repository (a .json file in a folder
   named mockdiff, or *.mockdiff.json) has the state: mockdiff brief list 7
+  mockdiff hub [--open]
+      rebuild ~/.mockdiff/index.html, the page listing every spec run on this machine (every
+      run and status change rebuilds it too; MOCKDIFF_HOME moves it)
   mockdiff render <artboard.dc.html> [--props JSON] [--width PX --height PX] [--out DIR]
       render a Claude Design artboard to static HTML and a PNG, nothing else
 
@@ -75,6 +79,7 @@ try {
       only: only.length ? only : null,
       boards: !flags["no-png"],
     });
+    report.hub = recordRun(spec, report).hub;
     console.log(JSON.stringify(report, null, 2));
     if (flags.open) open(report.html);
     process.exitCode = report.ok ? 0 : 1;
@@ -98,7 +103,12 @@ try {
     if (status === "open") delete mark.status;
     else mark.status = status;
     fs.writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+    buildHub();
     console.log(JSON.stringify({ ok: true, spec: path.relative(process.cwd(), file), state: stateId, n: Number(n), title: mark.title, was, now: status }));
+  } else if (command === "hub") {
+    const hub = buildHub();
+    console.log(JSON.stringify({ ok: true, ...hub }));
+    if (flags.open) open(hub.hub);
   } else if (command === "render") {
     if (!target) die("render needs an artboard file");
     const props = flags.props ? JSON.parse(flags.props) : {};
